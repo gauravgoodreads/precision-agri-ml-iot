@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+body {
+    background: linear-gradient(to bottom, #f0f9f0, #ffffff);
+    font-family: 'Arial', sans-serif;
+}
+
+/* Outer container */
+.outer-card {
+    max-width: 1600px;
+    margin: 40px auto;
+    padding: 40px;
+    background: rgba(255,255,255,0.95);
+    border-radius: 30px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.15);
+}
+
+/* Title */
+.report-title {
+    text-align: center;
+    font-size: 2.5rem;
+    color: #2e7d32;
+    margin-bottom: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+
+/* Cards container */
+.report-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 25px;
+    justify-content: center;
+}
+
+/* Individual card */
+.nutrient-card {
+    position: relative;
+    flex: 1 1 320px;
+    background: #fff;
+    border-radius: 25px;
+    padding: 35px 25px 25px 25px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.nutrient-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 16px 40px rgba(0,0,0,0.2);
+}
+
+/* Value bubble */
+.value-circle {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background-color: #2e7d32;
+    color: #fff;
+    font-weight: bold;
+    font-size: 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 14px rgba(0,0,0,0.2);
+}
+
+/* Nutrient name */
+.nutrient-name {
+    font-size: 1.8rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+/* Status badge */
+.status-badge {
+    display: inline-block;
+    padding: 6px 18px;
+    border-radius: 20px;
+    font-weight: bold;
+    margin-bottom: 15px;
+    font-size: 0.9rem;
+}
+
+.status-badge.low { background: #ffcccc; color: #b30000; }
+.status-badge.good { background: #ccffcc; color: #006600; }
+.status-badge.high { background: #ffe6cc; color: #b35900; }
+
+/* Section titles */
+.section-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: bold;
+    margin-top: 15px;
+    margin-bottom: 5px;
+    color: #333;
+    font-size: 1rem;
+}
+
+/* Lists */
+.nutrient-card ul {
+    padding-left: 20px;
+    margin-top: 5px;
+    margin-bottom: 10px;
+}
+
+/* Recommendations text */
+.nutrient-card p {
+    font-size: 0.95rem;
+    line-height: 1.5;
+    margin-bottom: 0;
+}
+
+/* Low/Good/High card borders */
+.nutrient-card.low { border-top: 4px solid #ff4d4d; }
+.nutrient-card.good { border-top: 4px solid #4CAF50; }
+.nutrient-card.high { border-top: 4px solid #ff9800; }
+
+/* Responsive adjustments */
+@media(max-width: 768px) {
+    .report-container { flex-direction: column; align-items: center; }
+    .value-circle { top: 15px; right: 15px; width: 70px; height: 70px; font-size: 1.3rem; }
+}
+</style>
+
+<div class="outer-card">
+    <div class="report-title">🌱 Soil Nutrient & pH Analysis Report</div>
+
+    {% if error %}
+    <p style="color:red; text-align:center;">{{ error }}</p>
+    {% endif %}
+
+    {% if report %}
+    <div class="report-container">
+        {% for nutrient, data in report.items() %}
+        <div class="nutrient-card {% if data.status.lower() == 'low' %}low{% elif data.status.lower() == 'good' %}good{% else %}high{% endif %}">
+            <div class="nutrient-name">
+                {% if data.status.lower() == 'low' %}🔻{% elif data.status.lower() == 'good' %}✅{% else %}⚠️{% endif %}
+                {{ 'pH' if nutrient.lower() == 'ph' else nutrient.capitalize() }}
+            </div>
+
+            <div class="value-circle">
+                {% if nutrient.lower() == 'nitrogen' %}{{ nitrogen }}
+                {% elif nutrient.lower() == 'phosphorus' %}{{ phosphorus }}
+                {% elif nutrient.lower() == 'potassium' %}{{ potassium }}
+                {% elif nutrient.lower() == 'ph' %}{{ ph }}{% endif %}
+            </div>
+
+
+            <div class="status-badge {% if data.status.lower() == 'low' %}low{% elif data.status.lower() == 'good' %}good{% else %}high{% endif %}">
+                {{ data.status }}
+            </div>
+
+            {% if data.status.lower() == 'low' %}
+                <div class="section-title">🩺 Symptoms:</div>
+                <ul>{% for symptom in data.symptoms_if_low %}<li>{{ symptom }}</li>{% endfor %}</ul>
+                <div class="section-title">💊 Recommendation:</div>
+                <p>{{ data.fertilizer_if_low }}</p>
+
+            {% elif data.status.lower() == 'good' %}
+                <div class="section-title">💡 Recommendation:</div>
+                <p>{{ data.recommendation }}</p>
+
+            {% elif data.status.lower() == 'high' %}
+                <div class="section-title">🩺 Symptoms:</div>
+                <ul>{% for symptom in data.symptoms_if_high %}<li>{{ symptom }}</li>{% endfor %}</ul>
+                <div class="section-title">🛠 High Level Solution:</div>
+                <ul>{% for solution in data.solution_if_high %}<li>{{ solution }}</li>{% endfor %}</ul>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p style="text-align:center; margin-top: 20px;">Please input soil data to see the report.</p>
+    {% endif %}
+</div>
+{% endblock %}
